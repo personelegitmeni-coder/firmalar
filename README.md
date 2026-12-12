@@ -316,7 +316,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzx_YU5hE5exDotIgQWjg-pwnuTOnhOTgAGQqff202KyUM-96a2D7BOebigKYNC_qvaSw/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzx4XzUavnMG2tBzoCo_vb8N_IuyP9e9H6XhQHk2nVkl4ewAYXV3R2eulRkFdGMdINlfA/exec";
     const _0x9a4c = "Mzk0Mzkz";
 
     const DEFAULT_TANIMLAR = {
@@ -338,6 +338,18 @@
     let map, markersLayer, userMarker;
     let userCoords = null;
     let pendingAction = null;
+
+    function trNormalize(str) {
+      return String(str || "")
+        .replace(/İ/g, "i")
+        .replace(/I/g, "ı")
+        .replace(/Ğ/g, "ğ")
+        .replace(/Ü/g, "ü")
+        .replace(/Ş/g, "ş")
+        .replace(/Ö/g, "ö")
+        .replace(/Ç/g, "ç")
+        .toLocaleLowerCase("tr");
+    }
 
     function verifyPass(val) {
       try { return btoa(String(val).trim()) === _0x9a4c; } catch (e) { return false; }
@@ -662,14 +674,14 @@
     }
 
     function getFilteredRecords() {
-      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const q = trNormalize((document.getElementById("searchInput").value || "").trim());
       const fPersonel = getSelectValue("filterPersonel");
 
       return records
         .filter(r => {
           if (fPersonel && r["KAYIT EDEN PERSONEL"] !== fPersonel) return false;
           if (q) {
-            const hay = Object.values(r).join(" ").toLowerCase();
+            const hay = trNormalize(Object.values(r).join(" "));
             if (!hay.includes(q)) return false;
           }
           return true;
