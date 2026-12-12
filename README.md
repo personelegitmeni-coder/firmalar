@@ -2,7 +2,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Firmalar ve Konum Ekranı-Murat ORTAÇ</title>
+  <title>Firmalar ve Konum Ekranı</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -216,7 +216,7 @@
 <body>
   <div class="app-wrap">
     <header>
-      <h1>Firmalar ve Konum Ekranı</h1>
+      <h1>Firmalar ve Konum Ekranı - Murat ORTAÇ</h1>
       <div class="status-bar">
         <span id="syncStatus" class="badge-sync">Bağlanıyor...</span>
         <button type="button" class="btn-sm btn-outline" onclick="loadFromSheet()">Yenile</button>
@@ -552,6 +552,32 @@
       }, { enableHighAccuracy: true, timeout: 10000 });
     }
 
+    function openGoogleMapsNavigation(targetLat, targetLng) {
+      const dest = `${targetLat},${targetLng}`;
+      const launchNav = (originStr) => {
+        const url = originStr
+          ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(dest)}&travelmode=driving`
+          : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=driving`;
+        window.open(url, "_blank", "noopener,noreferrer");
+      };
+
+      if (!navigator.geolocation) {
+        launchNav(userCoords ? `${userCoords.lat},${userCoords.lng}` : "");
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          launchNav(`${userCoords.lat},${userCoords.lng}`);
+        },
+        () => {
+          launchNav(userCoords ? `${userCoords.lat},${userCoords.lng}` : "");
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
     async function handleFormSubmit(e) {
       e.preventDefault();
       const editIdx = document.getElementById("editRowIndex").value;
@@ -711,8 +737,8 @@
 
       container.innerHTML = list.map(r => {
         const c = parseCoords(r["KONUM"]);
-        const focusBtn = c
-          ? `<button type="button" class="btn-blue btn-sm" onclick="focusRecordOnMap(${c.lat},${c.lng})">📍 Harita</button>`
+        const navBtn = c
+          ? `<button type="button" class="btn-blue btn-sm" onclick="openGoogleMapsNavigation(${c.lat}, ${c.lng})">📍 Firmaya GİT</button>`
           : "";
         const cleanDate = formatDisplayDate(r["KAYIT TARİHİ"] || "");
         return `
@@ -732,18 +758,13 @@
               <b>Kayıt Eden Personel:</b> ${r["KAYIT EDEN PERSONEL"] || "-"}
             </div>
             <div class="record-actions no-print">
-              ${focusBtn}
+              ${navBtn}
               <button type="button" class="btn-outline btn-sm" onclick="startEdit(${r._rowIndex})">✏️ Düzenle</button>
               <button type="button" class="btn-red btn-sm" onclick="requestProtectedAction('delete', ${r._rowIndex})">🗑️ Sil</button>
             </div>
           </div>
         `;
       }).join("");
-    }
-
-    function focusRecordOnMap(lat, lng) {
-      map.setView([lat, lng], 17);
-      document.getElementById("map").scrollIntoView({ behavior: "smooth" });
     }
 
     function exportToExcel() {
